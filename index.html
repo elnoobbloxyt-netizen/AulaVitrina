@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AulaVitrina — Prototipo Interactivo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              teal: '#0d9488',
+              indigo: '#4f46e5',
+              amber: '#f59e0b',
+              rose: '#e11d48',
+              surface: '#f8fafc'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Estilos suaves para animaciones y tarjetas visuales */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+    }
+    .card-hover {
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 16px 30px -10px rgba(15, 23, 42, 0.14);
+    }
+    .hero-gradient {
+      background: radial-gradient(circle at 12% 18%, rgba(20, 184, 166, 0.24), transparent 45%),
+                  radial-gradient(circle at 88% 15%, rgba(99, 102, 241, 0.22), transparent 48%),
+                  radial-gradient(circle at 65% 85%, rgba(251, 191, 36, 0.18), transparent 45%),
+                  linear-gradient(135deg, #0f172a 0%, #134e4a 52%, #1e1b4b 100%);
+    }
+    .fade-in {
+      animation: fadeIn 0.28s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-teal-200 selection:text-teal-900">
+  <!-- Contenedor principal de la aplicación -->
+  <div id="app" class="min-h-screen flex flex-col">
+
+    <!-- Barra superior de navegación -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <!-- Marca con logotipo SVG -->
+        <button id="brandHomeBtn" type="button" class="flex items-center gap-2.5 text-left group focus:outline-none">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-teal-500 via-emerald-500 to-indigo-600 flex items-center justify-center shadow-md shadow-teal-500/20 group-hover:scale-105 transition-transform">
+            <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 16V4m0 0L3 8m4-4l4 4" />
+              <path d="M17 8v12m0 0l4-4m-4 4l-4-4" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-extrabold text-slate-900 tracking-tight text-base sm:text-lg">AulaVitrina</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800">CMA</span>
+            </div>
+            <p class="text-[11px] text-slate-500 hidden sm:block">Web App Escolar · Sin efectivo · Moderada</p>
+          </div>
+        </button>
+
+        <!-- Navegación en escritorio -->
+        <nav class="hidden md:flex items-center gap-1.5 bg-slate-100 p-1 rounded-2xl" aria-label="Secciones principales">
+          <button data-tab="trueques" type="button" class="nav-tab px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-white text-teal-700 shadow-sm">
+            Trueques
+          </button>
+          <button data-tab="emprendimientos" type="button" class="nav-tab px-4 py-2 rounded-xl text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+            Emprendimientos
+          </button>
+          <button data-tab="planes" type="button" class="nav-tab px-4 py-2 rounded-xl text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+            Planes y Punto de Equilibrio
+          </button>
+        </nav>
+
+        <!-- Contador de cupo activo + Botón Publicar -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-teal-50 border border-teal-200/80 text-xs font-semibold text-teal-900">
+            <span class="w-2 h-2 rounded-full bg-teal-500 animate-pulse"></span>
+            <span>Cupo gratis: <strong id="quotaBadge">2 / 3</strong></span>
+          </div>
+          <button id="openPublishModalBtn" type="button" class="px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-gradient-to-r from-teal-600 to-indigo-600 hover:from-teal-500 hover:to-indigo-500 text-white text-xs sm:text-sm font-bold shadow-md shadow-indigo-500/20 active:scale-95 transition-all flex items-center gap-1.5">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span>Publicar</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de navegación móvil -->
+      <div class="flex md:hidden border-t border-slate-100 bg-white px-2 py-1.5 gap-1">
+        <button data-tab="trueques" type="button" class="nav-tab flex-1 py-2 rounded-xl text-xs font-bold bg-teal-600 text-white">
+          Trueques
+        </button>
+        <button data-tab="emprendimientos" type="button" class="nav-tab flex-1 py-2 rounded-xl text-xs font-semibold text-slate-600">
+          Emprendimientos
+        </button>
+        <button data-tab="planes" type="button" class="nav-tab flex-1 py-2 rounded-xl text-xs font-semibold text-slate-600">
+          Planes
+        </button>
+      </div>
+    </header>
+
+    <!-- Hero Visual Llamativo -->
+    <section class="hero-gradient text-white relative overflow-hidden">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-11 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <div class="lg:col-span-7 space-y-4">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-semibold text-teal-200">
+            <svg class="w-4 h-4 text-amber-300" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z" />
+            </svg>
+            <span>Prototipo Visual · Copa Val-U · Colegio María Auxiliadora</span>
+          </div>
+          <h1 class="text-2xl sm:text-4xl font-black tracking-tight leading-tight">
+            Intercambia lo que ya no usas y descubre los talentos del colegio
+          </h1>
+          <p class="text-sm sm:text-base text-slate-200/90 max-w-2xl leading-relaxed">
+            Todo en una web app rápida desde el celular vía QR: <strong>hasta 3 trueques activos gratis</strong> con 3 niveles de valor y entrega en lugares visibles en horarios fijos, más una <strong>vitrina directa</strong> para emprendedores del plantel.
+          </p>
+          <div class="flex flex-wrap items-center gap-2.5 pt-1">
+            <span class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-semibold border border-white/15">
+              3 Niveles de Valor (Bajo · Medio · Alto)
+            </span>
+            <span class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-semibold border border-white/15">
+              Revisión Previa + Horarios y Lugares Fijos
+            </span>
+            <span class="px-3 py-1.5 rounded-xl bg-amber-400/20 text-amber-200 text-xs font-semibold border border-amber-300/30">
+              Plan Vitrina: $3/mes · Pase/Boost: $1
+            </span>
+          </div>
+        </div>
+
+        <!-- Tarjeta Ilustrativa del Emblema AulaVitrina (Frailecillo + Vitrina) -->
+        <div class="lg:col-span-5">
+          <div class="glass-card text-slate-900 rounded-3xl p-4 sm:p-5 shadow-2xl border border-white/40">
+            <div class="flex items-center justify-between gap-4">
+              <div class="space-y-1.5">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg inline-block">
+                  Frailecillo · AulaVitrina
+                </span>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Comunidad que comparte</h2>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                  Un ave comunitaria mirando la vitrina escolar: trueques moderados y talentos del colegio en un solo lugar.
+                </p>
+              </div>
+              <!-- Emblema detallado del frailecillo mirando la vitrina con tipografía AulaVitrina -->
+              <div class="shrink-0 bg-[#fcfaf5] p-1.5 rounded-2xl border-2 border-slate-300 shadow-sm w-28 h-28 flex items-center justify-center overflow-hidden">
+                <svg class="w-full h-full text-slate-900" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Emblema AulaVitrina con frailecillo mirando la vitrina">
+                  <path d="M12 14 C55 12, 125 14, 228 13" stroke="#0f172a" stroke-width="4" stroke-linecap="round" stroke-dasharray="110 4 65 3 40"/>
+                  <path d="M227 13 C229 70, 226 140, 228 227" stroke="#0f172a" stroke-width="4" stroke-linecap="round" stroke-dasharray="95 4 85 3 45"/>
+                  <path d="M228 227 C160 226, 85 229, 12 227" stroke="#0f172a" stroke-width="4" stroke-linecap="round" stroke-dasharray="120 4 70 4 30"/>
+                  <path d="M13 227 C11 165, 14 85, 13 14" stroke="#0f172a" stroke-width="4" stroke-linecap="round" stroke-dasharray="80 3 105 4 25"/>
+                  <circle cx="22" cy="24" r="1.4" fill="#0f172a"/>
+                  <circle cx="216" cy="22" r="1.6" fill="#0f172a"/>
+                  <circle cx="19" cy="215" r="1.5" fill="#0f172a"/>
+                  <circle cx="219" cy="218" r="1.3" fill="#0f172a"/>
+
+                  <path d="M145 36 L196 27 L196 156 L145 166 Z" fill="#f8fafc" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+                  <path d="M150 42 L191 34 L191 151 L150 159 Z" stroke="#0f172a" stroke-width="1.6" stroke-opacity="0.45"/>
+                  <line x1="158" y1="54" x2="177" y2="71" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>
+                  <line x1="164" y1="48" x2="182" y2="64" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+                  <line x1="156" y1="114" x2="181" y2="136" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>
+                  <line x1="162" y1="108" x2="184" y2="128" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+
+                  <path d="M44 148 C48 112, 68 78, 102 68 C118 64, 134 73, 136 92 C138 114, 128 138, 114 152 L98 158 L44 152 Z" fill="#0f172a" stroke="#0f172a" stroke-width="3" stroke-linejoin="round"/>
+                  <path d="M45 148 L26 164 L41 163 L33 172 L55 162 Z" fill="#0f172a" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round"/>
+                  <path d="M62 118 C72 106, 86 96, 102 91" stroke="#fcfaf5" stroke-width="2" stroke-linecap="round" stroke-opacity="0.35"/>
+                  <path d="M56 132 C68 122, 82 114, 96 108" stroke="#fcfaf5" stroke-width="2" stroke-linecap="round" stroke-opacity="0.35"/>
+
+                  <path d="M88 94 C106 94, 122 108, 120 134 C118 150, 106 160, 90 160 C76 160, 72 146, 75 124 C77 108, 81 94, 88 94 Z" fill="#fcfaf5" stroke="#0f172a" stroke-width="3.2"/>
+                  <path d="M112 116 C108 128, 103 139, 96 147" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+                  <path d="M116 128 C113 137, 109 145, 103 151" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+
+                  <path d="M92 64 C96 47, 115 41, 131 48 C142 53, 146 65, 142 78 C137 90, 122 95, 106 91 C95 88, 90 76, 92 64 Z" fill="#0f172a" stroke="#0f172a" stroke-width="3" stroke-linejoin="round"/>
+                  <path d="M104 55 C116 51, 132 55, 135 67 C137 77, 128 86, 115 85 C104 84, 100 71, 104 55 Z" fill="#fcfaf5"/>
+                  <path d="M116 54 C122 59, 125 65, 125 72" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+                  <path d="M123 81 C127 79, 131 76, 133 72" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M115 64 C118 61, 122 62, 123 66 C122 69, 118 69, 115 67 Z" fill="#0f172a"/>
+                  <circle cx="118.5" cy="64.5" r="1.2" fill="#fcfaf5"/>
+
+                  <path d="M135 56 C149 53, 163 59, 165 69 C166 78, 154 84, 136 81 Z" fill="#0f172a" stroke="#0f172a" stroke-width="2.8" stroke-linejoin="round"/>
+                  <path d="M137 59 C146 58, 151 62, 151 70 C151 76, 145 79, 137 78 Z" fill="#fcfaf5"/>
+                  <path d="M153 60 C158 61, 161 65, 161 70 C161 75, 157 78, 153 78 Z" fill="#0f172a"/>
+                  <line x1="145" y1="58" x2="145" y2="80" stroke="#0f172a" stroke-width="2.4"/>
+                  <line x1="152" y1="59" x2="152" y2="79" stroke="#0f172a" stroke-width="2.4"/>
+
+                  <path d="M84 159 L81 174 L68 179 L92 179 L87 173 L89 159 Z" fill="#0f172a" stroke="#0f172a" stroke-width="2.2" stroke-linejoin="round"/>
+                  <path d="M106 154 L122 142 L134 136 L131 144 L139 145 L125 153 L112 158 Z" fill="#0f172a" stroke="#0f172a" stroke-width="2.2" stroke-linejoin="round"/>
+                  <line x1="66" y1="181" x2="104" y2="181" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+
+                  <text x="120" y="211" text-anchor="middle" fill="#0f172a" font-family="Georgia, 'Times New Roman', serif" font-weight="800" font-size="31" letter-spacing="-0.5">AulaVitrina</text>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Mini indicadores visuales -->
+            <div class="grid grid-cols-3 gap-2 mt-4 pt-3.5 border-t border-slate-200/80 text-center">
+              <div class="bg-slate-50 rounded-2xl p-2">
+                <div class="text-sm font-black text-teal-700">3 Niveles</div>
+                <div class="text-[11px] text-slate-500 font-medium">Bajo·Med·Alto</div>
+              </div>
+              <div class="bg-slate-50 rounded-2xl p-2">
+                <div class="text-sm font-black text-indigo-700">$12/mes</div>
+                <div class="text-[11px] text-slate-500 font-medium">Pto. Equilibrio</div>
+              </div>
+              <div class="bg-slate-50 rounded-2xl p-2">
+                <div class="text-sm font-black text-amber-600">0 Externos</div>
+                <div class="text-[11px] text-slate-500 font-medium">Canales Propios</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contenido Principal -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-7 space-y-6">
+
+      <!-- VISTA 1: MÓDULO DE TRUEQUES -->
+      <section id="view-trueques" class="space-y-6 fade-in">
+        <!-- Barra de filtros y búsqueda -->
+        <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Muro de Trueques Moderados</h2>
+              <p class="text-xs sm:text-sm text-slate-500">Filtra por nivel de valor o categoría permitida. Horarios: 6:30am - 6:50am · 10:00am - 10:20am · 1:15pm - 1:50pm.</p>
+            </div>
+            <div class="relative w-full sm:w-64">
+              <input id="searchTruequeInput" type="text" placeholder="Buscar libro, calculadora, juego..." class="w-full pl-9 pr-3 py-2 rounded-2xl bg-slate-100 border border-transparent focus:bg-white focus:border-teal-500 focus:outline-none text-sm transition-all" />
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <path d="M21 21l-4.35-4.35" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- Filtros de Nivel de Valor -->
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider mr-1">Nivel:</span>
+            <button data-level="all" type="button" class="level-filter px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white ring-2 ring-slate-900">Todos</button>
+            <button data-level="Bajo" type="button" class="level-filter px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100">Nivel Bajo</button>
+            <button data-level="Medio" type="button" class="level-filter px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100">Nivel Medio</button>
+            <button data-level="Alto" type="button" class="level-filter px-3 py-1.5 rounded-xl text-xs font-bold bg-violet-50 text-violet-800 border border-violet-200 hover:bg-violet-100">Nivel Alto</button>
+          </div>
+
+          <!-- Filtros de Categoría -->
+          <div id="categoryChips" class="flex items-center gap-2 overflow-x-auto pb-1">
+            <button data-category="all" type="button" class="cat-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-teal-600 text-white">Todas las categorías</button>
+            <button data-category="Libros y Guías" type="button" class="cat-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Libros y Guías</button>
+            <button data-category="Uniformes y Deportes" type="button" class="cat-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Uniformes y Deportes</button>
+            <button data-category="Arte y Música" type="button" class="cat-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Arte y Música</button>
+            <button data-category="Juegos y Cómics" type="button" class="cat-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Juegos y Cómics</button>
+            <button data-category="Electrónica Menor" type="button" class="cat-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Electrónica Menor</button>
+          </div>
+        </div>
+
+        <!-- Grid de tarjetas de trueque -->
+        <div id="truequesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+        <!-- Tarjeta visual de Reglas de Convivencia y Seguridad -->
+        <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+            <div>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Reglas Claras de Convivencia y Entrega Segura</h3>
+              <p class="text-xs sm:text-sm text-slate-500">Moderación previa en cada publicación + intercambio físico en lugares visibles y horarios fijos.</p>
+            </div>
+            <span class="self-start sm:self-auto px-3 py-1 rounded-full bg-teal-50 text-teal-800 text-xs font-bold border border-teal-200">
+              6:30am - 6:50am · 10:00am - 10:20am · 1:15pm - 1:50pm
+            </span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 text-xs sm:text-sm">
+            <div class="rounded-2xl bg-emerald-50/70 border border-emerald-200/80 p-4 space-y-1.5">
+              <div class="font-extrabold text-emerald-900 flex items-center gap-2">
+                <svg class="w-4 h-4 text-emerald-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                  <path d="M20 6L9 17l-5-5" />
+                </svg>
+                <span>Sí se permite intercambiar</span>
+              </div>
+              <p class="text-emerald-950/80 leading-relaxed">
+                Libros, guías y material académico; uniformes o ropa deportiva limpia; arte, dibujo o música; juegos de mesa, cartas o cómics; y electrónica menor funcional (audífonos, calculadoras, cables, cargadores).
+              </p>
+            </div>
+            <div class="rounded-2xl bg-rose-50/70 border border-rose-200/80 p-4 space-y-1.5">
+              <div class="font-extrabold text-rose-900 flex items-center gap-2">
+                <svg class="w-4 h-4 text-rose-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                  <path d="M18 6L6 18M6 6l12 12" />
+                </svg>
+                <span>No se permite publicar</span>
+              </div>
+              <p class="text-rose-950/80 leading-relaxed">
+                Objetos rotos, incompletos o defectuosos; alimentos o bebidas perecederas; bienes de alto valor monetario sin respaldo o autorización; ni artículos peligrosos, cortantes, inflamables o contrarios a las normas escolares o legales.
+              </p>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-600">
+            <strong>Lugares permitidos:</strong> Canchas · 1er piso pasillo izquierdo o derecho · 2do piso pasillo izquierdo o derecho · Patio cubierto · Caney.
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA 2: DIRECTORIO DE EMPRENDIMIENTOS ESTUDIANTILES -->
+      <section id="view-emprendimientos" class="hidden space-y-6 fade-in">
+        <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg inline-block">
+              Vitrina de Talento Escolar
+            </span>
+            <h2 class="text-xl sm:text-2xl font-black text-slate-900">Emprendimientos Estudiantiles</h2>
+            <p class="text-xs sm:text-sm text-slate-600 max-w-2xl">
+              Conecta directo por WhatsApp o red social con compañeros que venden productos y servicios (con fotos o prototipos apoyados con IA). La plataforma conecta y acerca clientes; el cierre, el pago y la entrega se hacen directamente entre emprendedor y comprador.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <span class="px-3.5 py-2 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs font-bold">
+              Plan Vitrina: $3,00 / mes
+            </span>
+            <button id="openBizModalBtn" type="button" class="px-3.5 py-2 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold transition-colors">
+              + Publicar ($3/mes)
+            </button>
+          </div>
+        </div>
+
+        <div id="emprendimientosGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      </section>
+
+      <!-- VISTA 3: PLANES, PRESUPUESTO Y PUNTO DE EQUILIBRIO -->
+      <section id="view-planes" class="hidden space-y-6 fade-in">
+        <!-- Encabezado y Simulador Interactivo de Punto de Equilibrio -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Tarjetas de Monetización -->
+          <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+              <div class="space-y-2">
+                <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-teal-100 text-teal-800 inline-block">Básico</span>
+                <h3 class="text-base font-extrabold text-slate-900">Trueque Gratis</h3>
+                <div class="text-2xl font-black text-slate-900">$0 <span class="text-xs font-semibold text-slate-500">/ siempre</span></div>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                  Hasta <strong>3 publicaciones activas</strong> simultáneas para generar movimiento y catálogo diario.
+                </p>
+              </div>
+              <div class="mt-4 pt-3 border-t border-slate-100 text-[11px] font-bold text-teal-700">
+                Con moderación previa incluida
+              </div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-5 border border-amber-300 shadow-sm flex flex-col justify-between">
+              <div class="space-y-2">
+                <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 inline-block">Impulso</span>
+                <h3 class="text-base font-extrabold text-slate-900">Pase Plus / Boost</h3>
+                <div class="text-2xl font-black text-slate-900">$1,00 <span class="text-xs font-semibold text-slate-500">/ activación</span></div>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                  Hasta <strong>6 publicaciones por 2 semanas</strong> o destaque semanal en semanas de alta rotación.
+                </p>
+              </div>
+              <div class="mt-4 pt-3 border-t border-slate-100 text-[11px] font-bold text-amber-700">
+                Ingreso variable por campaña
+              </div>
+            </div>
+
+            <div class="bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-3xl p-5 shadow-lg flex flex-col justify-between">
+              <div class="space-y-2">
+                <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 inline-block">Emprendedores</span>
+                <h3 class="text-base font-extrabold">Vitrina Emprendedora</h3>
+                <div class="text-2xl font-black text-amber-300">$3,00 <span class="text-xs font-semibold text-slate-300">/ mes</span></div>
+                <p class="text-xs text-slate-200 leading-relaxed">
+                  Ficha activa en directorio, posición preferente y mención en canales propios escolares.
+                </p>
+              </div>
+              <div class="mt-4 pt-3 border-t border-white/10 text-[11px] font-bold text-teal-300">
+                Base de recurrencia mensual
+              </div>
+            </div>
+          </div>
+
+          <!-- Simulador de Punto de Equilibrio ($12/mes) -->
+          <div class="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Simulador de Equilibrio ($12/mes)</h3>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700">Inversión: $25</span>
+            </div>
+            <p class="text-xs text-slate-500">
+              Mueve los controles para probar cómo se cubre la operación mensual de <strong>$12</strong> ($8 fijos + $4 variables):
+            </p>
+
+            <div class="space-y-3">
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1">
+                  <span class="text-slate-700">Emprendimientos activos ($3,00/mes)</span>
+                  <span id="simVitrinasCount" class="text-indigo-700">2 planes ($6,00)</span>
+                </div>
+                <input id="simVitrinasRange" type="range" min="0" max="10" value="2" class="w-full accent-indigo-600 cursor-pointer" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1">
+                  <span class="text-slate-700">Pases Plus / Destacados ($1,00 c/u)</span>
+                  <span id="simPasesCount" class="text-amber-700">6 pases ($6,00)</span>
+                </div>
+                <input id="simPasesRange" type="range" min="0" max="15" value="6" class="w-full accent-amber-500 cursor-pointer" />
+              </div>
+            </div>
+
+            <div id="simResultBox" class="rounded-2xl p-3.5 bg-teal-50 border border-teal-200 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-bold text-teal-900">Ingreso mensual estimado</div>
+                <div id="simTotalText" class="text-xl font-black text-teal-700">$12,00 / mes</div>
+              </div>
+              <span id="simStatusBadge" class="px-3 py-1 rounded-xl text-xs font-extrabold bg-teal-600 text-white">
+                ¡Equilibrio cubierto!
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Presupuesto Base y Horizontes de Objetivos -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-3">
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Estructura de Costos Base</h3>
+            <ul class="space-y-2.5 text-xs sm:text-sm text-slate-700">
+              <li class="flex justify-between items-start gap-3 pb-2 border-b border-slate-100">
+                <span><strong>Inversión inicial (única):</strong> dominio, configuración web/base de datos, identidad y prototipos con IA, QR y afiches.</span>
+                <span class="font-extrabold text-slate-900 shrink-0">$25</span>
+              </li>
+              <li class="flex justify-between items-start gap-3 pb-2 border-b border-slate-100">
+                <span><strong>Costos fijos mensuales:</strong> alojamiento web, soporte y reposición mínima.</span>
+                <span class="font-extrabold text-slate-900 shrink-0">$8/mes</span>
+              </li>
+              <li class="flex justify-between items-start gap-3 pb-2 border-b border-slate-100">
+                <span><strong>Costos variables mensuales:</strong> campañas puntuales, reimpresiones o comisiones digitales.</span>
+                <span class="font-extrabold text-slate-900 shrink-0">$4/mes</span>
+              </li>
+              <li class="text-xs text-slate-500 pt-0.5">
+                Canales propios (web app, QR y difusión estudiantil) · Sin patrocinadores externos.
+              </li>
+            </ul>
+          </div>
+
+          <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-3">
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Objetivos por Plazo</h3>
+            <div class="space-y-2.5 text-xs sm:text-sm">
+              <div class="p-3 rounded-2xl bg-slate-50">
+                <span class="font-extrabold text-teal-700">Corto plazo (1–3 meses):</span>
+                <span class="text-slate-700"> validar uso diario del trueque gratuito, recuperar los $25 iniciales y sostener el equilibrio de $12/mes.</span>
+              </div>
+              <div class="p-3 rounded-2xl bg-slate-50">
+                <span class="font-extrabold text-indigo-700">Mediano plazo (3–12 meses):</span>
+                <span class="text-slate-700"> afianzar emprendedores recurrentes y pases/destacados en picos escolares con margen neto positivo constante.</span>
+              </div>
+              <div class="p-3 rounded-2xl bg-slate-50">
+                <span class="font-extrabold text-amber-700">Largo plazo (+1 año):</span>
+                <span class="text-slate-700"> continuidad año tras año en el colegio con relevo estudiantil y réplica en otros colegios.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Pie de página -->
+    <footer class="bg-white border-t border-slate-200/80 py-5 px-4 sm:px-6 text-xs text-slate-500">
+      <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+        <span class="font-semibold text-slate-700">AulaVitrina · Prototipo Interactivo Copa Val-U</span>
+        <span>Canales propios sin patrocinadores externos · Colegio María Auxiliadora</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- MODAL 1: PROPONER TRUEQUE / VER DETALLE -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 p-4 flex items-center justify-center">
+    <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 fade-in">
+      <div id="detailModalBody" class="p-5 sm:p-6 space-y-4"></div>
+      <div class="px-5 sm:px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+        <button id="closeDetailModalBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200/70">Cerrar</button>
+        <button id="confirmTradeBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-teal-600 hover:bg-teal-500 text-white shadow-sm">Enviar Propuesta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: PUBLICAR NUEVO TRUEQUE O EMPRENDIMIENTO -->
+  <div id="publishModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 p-4 flex items-center justify-center">
+    <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 fade-in max-h-[92vh] overflow-y-auto">
+      <div class="px-5 sm:px-6 py-4 bg-gradient-to-r from-teal-600 to-indigo-600 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold">Publicar en AulaVitrina</h3>
+          <p class="text-[11px] text-teal-100">Trueque $0 (hasta 3) · Vitrina emprendedora $3,00/mes</p>
+        </div>
+        <button id="closePublishModalBtn" type="button" class="p-1.5 rounded-xl bg-white/15 hover:bg-white/25" aria-label="Cerrar ventana">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="px-5 sm:px-6 pt-4">
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-100 text-xs font-extrabold">
+          <button type="button" id="tabPubTrade" class="py-2 rounded-xl bg-teal-600 text-white">Trueque ($0 · hasta 3)</button>
+          <button type="button" id="tabPubBiz" class="py-2 rounded-xl text-slate-600">Emprendimiento ($3/mes)</button>
+        </div>
+      </div>
+
+      <form id="publishForm" class="p-5 sm:p-6 space-y-3.5 text-sm">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">¿Qué ofreces?</label>
+          <input id="pubTitle" type="text" required placeholder="Ej. Guía de Matemáticas 4to año en excelente estado" class="w-full px-3.5 py-2 rounded-2xl bg-slate-100 border border-slate-200 focus:bg-white focus:border-teal-500 focus:outline-none" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Categoría permitida</label>
+            <select id="pubCategory" class="w-full px-3 py-2 rounded-2xl bg-slate-100 border border-slate-200 focus:bg-white focus:border-teal-500 focus:outline-none">
+              <option value="Libros y Guías">Libros y Guías</option>
+              <option value="Uniformes y Deportes">Uniformes y Deportes</option>
+              <option value="Arte y Música">Arte y Música</option>
+              <option value="Juegos y Cómics">Juegos y Cómics</option>
+              <option value="Electrónica Menor">Electrónica Menor</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nivel de valor</label>
+            <select id="pubLevel" class="w-full px-3 py-2 rounded-2xl bg-slate-100 border border-slate-200 focus:bg-white focus:border-teal-500 focus:outline-none">
+              <option value="Bajo">Nivel Bajo</option>
+              <option value="Medio">Nivel Medio</option>
+              <option value="Alto">Nivel Alto</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Condición</label>
+            <select id="pubCondition" class="w-full px-3 py-2 rounded-2xl bg-slate-100 border border-slate-200 focus:bg-white focus:border-teal-500 focus:outline-none">
+              <option value="Como nuevo">Como nuevo</option>
+              <option value="Buen estado funcional">Buen estado funcional</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">¿Qué buscas a cambio?</label>
+            <input id="pubWants" type="text" required placeholder="Ej. Juego de mesa o audífonos" class="w-full px-3.5 py-2 rounded-2xl bg-slate-100 border border-slate-200 focus:bg-white focus:border-teal-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- Selector visual de foto del objeto para la ficha -->
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3 flex items-center gap-3">
+          <div id="pubPhotoPreview" class="w-16 h-16 rounded-xl bg-slate-200 text-slate-500 flex flex-col items-center justify-center shrink-0 overflow-hidden">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <span class="text-[9px] font-bold mt-0.5">Sin foto</span>
+          </div>
+          <div class="flex-1 min-w-0 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-700">Foto real y nítida</span>
+              <button id="pubSamplePhotoBtn" type="button" class="text-[11px] font-extrabold text-teal-700 hover:underline">Usar muestra</button>
+            </div>
+            <input id="pubPhotoInput" type="file" accept="image/*" class="block w-full text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100" />
+            <p id="pubPhotoStatus" class="text-[11px] text-slate-400 truncate">Se muestra en la ficha al aprobarse</p>
+          </div>
+        </div>
+
+        <!-- Mensaje de retroalimentación dentro del modal -->
+        <div id="publishFeedback" class="hidden rounded-2xl p-3 text-xs font-semibold"></div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" id="cancelPublishBtn" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-teal-600 hover:bg-teal-500 text-white shadow-sm">Enviar a Revisión ($0)</button>
+        </div>
+      </form>
+
+      <form id="publishBizForm" class="hidden p-5 sm:p-6 space-y-3.5 text-sm">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Nombre del emprendimiento</label>
+          <input id="bizNameInput" type="text" required placeholder="Ej. Repostería Patio CMA" class="w-full px-3.5 py-2 rounded-2xl bg-slate-100 border border-slate-200 focus:bg-white focus:border-indigo-500 focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Categoría</label>
+            <select id="bizCatInput" class="w-full px-3 py-2 rounded-2xl bg-slate-100 border border-slate-200 focus:bg-white focus:border-indigo-500 focus:outline-none">
+              <option value="Repostería Escolar">Repostería Escolar</option>
+              <option value="Accesorios Hechos a Mano">Accesorios Hechos a Mano</option>
+              <option value="Apoyo Académico">Apoyo Académico</option>
+              <option value="Diseño y Prototipos IA">Diseño y Prototipos IA</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Precio</label>
+            <input id="bizPriceInput" type="text" required placeholder="Ej. $1,50 – $3,00" class="w-full px-3.5 py-2 rounded-2xl bg-slate-100 border border-slate-200 focus:bg-white focus:border-indigo-500 focus:outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Descripción (fotos o prototipo con IA)</label>
+          <input id="bizTaglineInput" type="text" required placeholder="Ej. Postres caseros con ficha visual apoyada en IA" class="w-full px-3.5 py-2 rounded-2xl bg-slate-100 border border-slate-200 focus:bg-white focus:border-indigo-500 focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Horario y lugar</label>
+            <input id="bizScheduleInput" type="text" required placeholder="Ej. 10:00am - 10:20am · Patio cubierto" class="w-full px-3.5 py-2 rounded-2xl bg-slate-100 border border-slate-200 focus:bg-white focus:border-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Contacto directo (WhatsApp / Red)</label>
+            <input id="bizContactInput" type="text" required placeholder="Ej. WhatsApp directo / @emprendimiento" class="w-full px-3.5 py-2 rounded-2xl bg-slate-100 border border-slate-200 focus:bg-white focus:border-indigo-500 focus:outline-none" />
+          </div>
+        </div>
+        <div class="rounded-2xl p-3 text-xs font-semibold bg-indigo-50 text-indigo-950 border border-indigo-200">
+          Vitrina Emprendedora: <strong>$3,00/mes</strong> (o <strong>$1,00</strong> por destacado). La plataforma conecta y acerca clientes; el cierre, el pago y la entrega son directos entre emprendedor y comprador.
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" id="cancelBizBtn" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm">Activar ficha ($3,00/mes)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast / Caja de notificación elegante -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-white/10 text-xs sm:text-sm font-semibold flex items-center gap-2.5 fade-in">
+    <span class="w-2.5 h-2.5 rounded-full bg-teal-400 shrink-0"></span>
+    <span id="toastMessage">Acción completada</span>
+  </div>
+
+  <script>
+    // Estado inicial del prototipo
+    const state = {
+      activeTab: 'trueques',
+      selectedLevel: 'all',
+      selectedCategory: 'all',
+      searchQuery: '',
+      activeFreeTrades: 2, // Máximo gratuito: 3
+      selectedItem: null,
+      uploadedPhotoUrl: '',
+      uploadedPhotoName: '',
+      trades: [
+        {
+          id: 1,
+          title: 'Set Libros de Química y Física',
+          category: 'Libros y Guías',
+          level: 'Medio',
+          condition: 'Buen estado funcional',
+          owner: 'Camila R. · 4to B',
+          wants: 'Calculadora científica o cómics',
+          zone: '10:00am - 10:20am · Patio cubierto',
+          artType: 'books'
+        },
+        {
+          id: 2,
+          title: 'Audífonos On-Ear Funcionales',
+          category: 'Electrónica Menor',
+          level: 'Bajo',
+          condition: 'Como nuevo',
+          owner: 'Mateo S. · 3ro A',
+          wants: 'Juego de cartas o acuarelas',
+          zone: '1:15pm - 1:50pm · Canchas',
+          artType: 'audio'
+        },
+        {
+          id: 3,
+          title: 'Maletín de Acuarelas y Pinceles',
+          category: 'Arte y Música',
+          level: 'Bajo',
+          condition: 'Buen estado funcional',
+          owner: 'Valeria M. · 2do C',
+          wants: 'Novela juvenil o cargador USB-C',
+          zone: '10:00am - 10:20am · Caney',
+          artType: 'art'
+        },
+        {
+          id: 4,
+          title: 'Juego de Mesa Estrategia Escolar',
+          category: 'Juegos y Cómics',
+          level: 'Medio',
+          condition: 'Como nuevo',
+          owner: 'Diego P. · 5to A',
+          wants: 'Balón de fútbol o guitarra/ukelele',
+          zone: '1:15pm - 1:50pm · 1er piso pasillo izquierdo o derecho',
+          artType: 'game'
+        },
+        {
+          id: 5,
+          title: 'Chemise Deportivo Talla M Limpio',
+          category: 'Uniformes y Deportes',
+          level: 'Bajo',
+          condition: 'Como nuevo',
+          owner: 'Sofía L. · 1ro B',
+          wants: 'Guías de inglés o lápices técnicos',
+          zone: '6:30am - 6:50am · 2do piso pasillo izquierdo o derecho',
+          artType: 'uniform'
+        },
+        {
+          id: 6,
+          title: 'Teclado MIDI Compacto con Cable',
+          category: 'Electrónica Menor',
+          level: 'Alto',
+          condition: 'Buen estado funcional',
+          owner: 'Andrés G. · 5to B',
+          wants: 'Combo de libros técnicos o juego pro',
+          zone: '10:00am - 10:20am · Patio cubierto',
+          artType: 'synth'
+        }
+      ],
+      businesses: [
+        {
+          id: 101,
+          name: 'DulceAuxilio CMA',
+          category: 'Repostería Escolar',
+          badge: 'Vitrina $3/mes',
+          visualNote: 'Fotos / Prototipo IA',
+          tagline: 'Brownies, galletas con chispas y mini rolls recién horneados.',
+          priceRange: '$1,50 – $3,00',
+          schedule: '10:00am - 10:20am · Patio cubierto',
+          contact: 'WhatsApp directo',
+          artType: 'bakery'
+        },
+        {
+          id: 102,
+          name: 'Lazo & Pulso Studio',
+          category: 'Accesorios Hechos a Mano',
+          badge: 'Vitrina $3/mes',
+          visualNote: 'Prototipo IA',
+          tagline: 'Pulseras tejidas, llaveros y lazos personalizados en colores del colegio.',
+          priceRange: '$1,00 – $4,00',
+          schedule: '1:15pm - 1:50pm · 1er piso pasillo izquierdo o derecho',
+          contact: '@lazo.pulso.cma',
+          artType: 'crafts'
+        },
+        {
+          id: 103,
+          name: 'Tutorías Flash CMA',
+          category: 'Apoyo Académico',
+          badge: 'Vitrina $3/mes',
+          visualNote: 'Ficha verificada',
+          tagline: 'Repasos exprés de matemática, física y química antes de evaluaciones.',
+          priceRange: '$2,50 / sesión',
+          schedule: '6:30am - 6:50am · 2do piso pasillo izquierdo o derecho',
+          contact: 'WhatsApp directo',
+          artType: 'tutoring'
+        }
+      ]
+    };
+
+    // Genera ilustraciones SVG limpias y coloridas para cada tarjeta
+    function renderArtworkSVG(type) {
+      const palettes = {
+        books: { bg: 'from-teal-500 to-emerald-600', accent: '#fef08a' },
+        audio: { bg: 'from-indigo-500 to-blue-600', accent: '#bae6fd' },
+        art: { bg: 'from-rose-500 to-orange-500', accent: '#fde68a' },
+        game: { bg: 'from-amber-500 to-orange-600', accent: '#fef3c7' },
+        uniform: { bg: 'from-cyan-600 to-teal-700', accent: '#ccfbf1' },
+        synth: { bg: 'from-violet-600 to-indigo-700', accent: '#ddd6fe' },
+        bakery: { bg: 'from-amber-500 to-rose-500', accent: '#fffbeb' },
+        crafts: { bg: 'from-fuchsia-500 to-indigo-600', accent: '#fae8ff' },
+        tutoring: { bg: 'from-emerald-600 to-teal-700', accent: '#d1fae5' }
+      };
+      const p = palettes[type] || palettes.books;
+
+      let shape = '';
+      if (type === 'books' || type === 'tutoring') {
+        shape = `<rect x="42" y="22" width="36" height="44" rx="5" fill="white" fill-opacity="0.92"/>
+                 <path d="M50 34h20M50 43h16M50 52h12" stroke="#0f766e" stroke-width="3" stroke-linecap="round"/>`;
+      } else if (type === 'audio' || type === 'synth') {
+        shape = `<path d="M36 54V42a24 24 0 0148 0v12" fill="none" stroke="white" stroke-width="5" stroke-linecap="round"/>
+                 <rect x="30" y="42" width="12" height="18" rx="5" fill="${p.accent}"/>
+                 <rect x="78" y="42" width="12" height="18" rx="5" fill="${p.accent}"/>`;
+      } else if (type === 'art' || type === 'crafts') {
+        shape = `<circle cx="60" cy="44" r="21" fill="white" fill-opacity="0.92"/>
+                 <circle cx="53" cy="38" r="4" fill="#e11d48"/>
+                 <circle cx="67" cy="38" r="4" fill="#4f46e5"/>
+                 <circle cx="56" cy="52" r="4" fill="#f59e0b"/>`;
+      } else if (type === 'game' || type === 'bakery') {
+        shape = `<rect x="38" y="24" width="44" height="40" rx="10" fill="white" fill-opacity="0.92"/>
+                 <circle cx="50" cy="36" r="3.5" fill="#d97706"/>
+                 <circle cx="70" cy="36" r="3.5" fill="#d97706"/>
+                 <circle cx="60" cy="44" r="3.5" fill="#d97706"/>
+                 <circle cx="50" cy="52" r="3.5" fill="#d97706"/>
+                 <circle cx="70" cy="52" r="3.5" fill="#d97706"/>`;
+      } else {
+        shape = `<path d="M44 26h32l8 12-7 6-3-4v26H50V40l-3 4-7-6 4-12z" fill="white" fill-opacity="0.92"/>`;
+      }
+
+      return `
+        <div class="h-36 w-full bg-gradient-to-br ${p.bg} relative flex items-center justify-center overflow-hidden">
+          <div class="absolute -right-6 -top-6 w-28 h-28 rounded-full bg-white/10"></div>
+          <div class="absolute -left-8 -bottom-8 w-24 h-24 rounded-full bg-black/10"></div>
+          <svg class="w-28 h-20 relative z-10 drop-shadow-md" viewBox="0 0 120 84" aria-hidden="true">
+            ${shape}
+          </svg>
+        </div>
+      `;
+    }
+
+    function renderCardMedia(item) {
+      if (item.photoUrl) {
+        return `
+          <div class="h-36 w-full bg-slate-100 relative overflow-hidden">
+            <img src="${item.photoUrl}" alt="${item.title}" class="w-full h-full object-cover" />
+            <span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-lg bg-slate-900/75 text-white text-[10px] font-bold">
+              Foto cargada
+            </span>
+          </div>
+        `;
+      }
+      return renderArtworkSVG(item.artType);
+    }
+
+    function levelBadgeClass(level) {
+      if (level === 'Bajo') return 'bg-emerald-100 text-emerald-800';
+      if (level === 'Medio') return 'bg-sky-100 text-sky-800';
+      return 'bg-violet-100 text-violet-800';
+    }
+
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      const textEl = document.getElementById('toastMessage');
+      textEl.textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 3200);
+    }
+
+    function updateQuotaUI() {
+      const badge = document.getElementById('quotaBadge');
+      if (badge) badge.textContent = `${state.activeFreeTrades} / 3`;
+    }
+
+    // Renderizar trueques filtrados
+    function renderTrueques() {
+      const grid = document.getElementById('truequesGrid');
+      const q = state.searchQuery.trim().toLowerCase();
+
+      const filtered = state.trades.filter((item) => {
+        const matchLevel = state.selectedLevel === 'all' || item.level === state.selectedLevel;
+        const matchCat = state.selectedCategory === 'all' || item.category === state.selectedCategory;
+        const matchSearch =
+          !q ||
+          item.title.toLowerCase().includes(q) ||
+          item.wants.toLowerCase().includes(q) ||
+          item.category.toLowerCase().includes(q) ||
+          item.zone.toLowerCase().includes(q);
+        return matchLevel && matchCat && matchSearch;
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-3xl p-8 text-center border border-slate-200/80 space-y-2">
+            <p class="font-extrabold text-slate-800">No encontramos artículos con ese filtro</p>
+            <p class="text-xs text-slate-500">Prueba limpiando la búsqueda o cambiando de nivel de valor.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered
+        .map(
+          (item) => `
+          <article class="bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-sm card-hover flex flex-col justify-between">
+            <div>
+              ${renderCardMedia(item)}
+              <div class="p-4 sm:p-5 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-bold text-slate-500">${item.category}</span>
+                  <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${levelBadgeClass(item.level)}">
+                    Nivel ${item.level}
+                  </span>
+                </div>
+                <h3 class="text-base font-extrabold text-slate-900 leading-snug">${item.title}</h3>
+                <p class="text-xs text-slate-500 font-medium">${item.owner} · <span class="text-teal-700 font-semibold">${item.condition}</span></p>
+                <div class="bg-slate-50 rounded-2xl p-2.5 text-xs">
+                  <span class="font-bold text-slate-700">Busca a cambio:</span>
+                  <span class="text-slate-600">${item.wants}</span>
+                </div>
+              </div>
+            </div>
+            <div class="px-4 sm:px-5 pb-4 pt-1 flex items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-400 font-medium truncate">${item.zone}</span>
+              <button data-trade-id="${item.id}" type="button" class="open-trade-btn shrink-0 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-teal-700 text-white text-xs font-bold transition-colors">
+                Proponer
+              </button>
+            </div>
+          </article>
+        `
+        )
+        .join('');
+
+      document.querySelectorAll('.open-trade-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.getAttribute('data-trade-id'));
+          const found = state.trades.find((t) => t.id === id);
+          if (found) openDetailModal(found);
+        });
+      });
+    }
+
+    // Renderizar emprendimientos
+    function renderEmprendimientos() {
+      const grid = document.getElementById('emprendimientosGrid');
+      grid.innerHTML = state.businesses
+        .map(
+          (biz) => `
+          <article class="bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-sm card-hover flex flex-col justify-between">
+            <div>
+              ${renderArtworkSVG(biz.artType)}
+              <div class="p-5 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-indigo-700">${biz.category}</span>
+                  <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">${biz.badge}</span>
+                </div>
+                <h3 class="text-lg font-black text-slate-900">${biz.name}</h3>
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${biz.tagline}</p>
+                <div class="pt-2 flex items-center justify-between gap-2 text-xs border-t border-slate-100">
+                  <span class="font-extrabold text-slate-900 shrink-0">${biz.priceRange}</span>
+                  <span class="text-slate-500 truncate">${biz.schedule}</span>
+                </div>
+                <p class="text-[11px] text-slate-400">${biz.visualNote || 'Fotos / Prototipo IA'} · Cierre, pago y entrega directos.</p>
+              </div>
+            </div>
+            <div class="px-5 pb-5">
+              <button data-biz-name="${biz.name}" data-biz-contact="${biz.contact}" type="button" class="contact-biz-btn w-full py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold transition-colors shadow-sm">
+                Contactar (${biz.contact})
+              </button>
+            </div>
+          </article>
+        `
+        )
+        .join('');
+
+      document.querySelectorAll('.contact-biz-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const name = btn.getAttribute('data-biz-name');
+          const contact = btn.getAttribute('data-biz-contact');
+          showToast(`Abriendo canal directo (${contact}) con ${name}`);
+        });
+      });
+    }
+
+    // Cambio de pestañas
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      ['trueques', 'emprendimientos', 'planes'].forEach((t) => {
+        const el = document.getElementById(`view-${t}`);
+        if (el) el.classList.toggle('hidden', t !== tabName);
+      });
+
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        const isCurrent = btn.getAttribute('data-tab') === tabName;
+        const isMobile = btn.closest('.md\\:hidden') !== null;
+        btn.className = isMobile
+          ? `nav-tab flex-1 py-2 rounded-xl text-xs ${isCurrent ? 'font-bold bg-teal-600 text-white' : 'font-semibold text-slate-600'}`
+          : `nav-tab px-4 py-2 rounded-xl text-sm font-semibold transition-all ${isCurrent ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
+      });
+    }
+
+    // Modal de propuesta de trueque
+    function openDetailModal(item) {
+      state.selectedItem = item;
+      const body = document.getElementById('detailModalBody');
+      body.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-extrabold px-2.5 py-1 rounded-full ${levelBadgeClass(item.level)}">Nivel ${item.level} · ${item.category}</span>
+          <span class="text-xs font-semibold text-slate-500">${item.condition}</span>
+        </div>
+        <h3 class="text-xl font-black text-slate-900">${item.title}</h3>
+        <p class="text-xs text-slate-600">Publicado por <strong>${item.owner}</strong></p>
+        <div class="rounded-2xl bg-slate-50 p-3.5 space-y-1.5 text-xs">
+          <div><strong class="text-slate-800">Preferencia de cambio:</strong> <span class="text-slate-600">${item.wants}</span></div>
+          <div><strong class="text-slate-800">Horario y lugar sugerido:</strong> <span class="text-teal-800 font-semibold">${item.zone}</span></div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">¿Qué ofreces a cambio?</label>
+          <input id="offerInput" type="text" placeholder="Ej. Libro de Biología en excelente estado" class="w-full px-3.5 py-2 rounded-2xl bg-slate-100 border border-slate-200 focus:bg-white focus:border-teal-500 focus:outline-none text-sm" />
+        </div>
+      `;
+      document.getElementById('detailModal').classList.remove('hidden');
+    }
+
+    // Simulador financiero
+    function updateSimulator() {
+      const vitrinas = Number(document.getElementById('simVitrinasRange').value);
+      const pases = Number(document.getElementById('simPasesRange').value);
+      const total = vitrinas * 3 + pases * 1;
+      const cost = 12;
+
+      document.getElementById('simVitrinasCount').textContent = `${vitrinas} planes ($${(vitrinas * 3).toFixed(2)})`;
+      document.getElementById('simPasesCount').textContent = `${pases} pases ($${pases.toFixed(2)})`;
+      document.getElementById('simTotalText').textContent = `$${total.toFixed(2)} / mes`;
+
+      const box = document.getElementById('simResultBox');
+      const badge = document.getElementById('simStatusBadge');
+
+      if (total >= cost) {
+        const net = (total - cost).toFixed(2);
+        box.className = 'rounded-2xl p-3.5 bg-teal-50 border border-teal-200 flex items-center justify-between gap-3';
+        badge.className = 'px-3 py-1 rounded-xl text-xs font-extrabold bg-teal-600 text-white';
+        badge.textContent = total === cost ? '¡Equilibrio exacto!' : `+$${net} margen neto`;
+      } else {
+        const missing = (cost - total).toFixed(2);
+        box.className = 'rounded-2xl p-3.5 bg-amber-50 border border-amber-200 flex items-center justify-between gap-3';
+        badge.className = 'px-3 py-1 rounded-xl text-xs font-extrabold bg-amber-500 text-white';
+        badge.textContent = `Faltan $${missing}`;
+      }
+    }
+
+    // Vista previa de foto en el formulario de trueque
+    function setPhotoPreview(url, labelText) {
+      state.uploadedPhotoUrl = url || '';
+      state.uploadedPhotoName = labelText || '';
+      const box = document.getElementById('pubPhotoPreview');
+      const status = document.getElementById('pubPhotoStatus');
+      if (url) {
+        box.innerHTML = `<img src="${url}" alt="Vista previa del objeto" class="w-full h-full object-cover" />`;
+        status.textContent = labelText || 'Foto lista para publicar';
+      } else {
+        box.innerHTML = `
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          <span class="text-[9px] font-bold mt-0.5">Sin foto</span>
+        `;
+        status.textContent = 'Se muestra en la ficha al aprobarse';
+      }
+    }
+
+    function createSamplePhotoDataUrl(titleText) {
+      const safeText = (titleText || 'Artículo escolar').slice(0, 22);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180" viewBox="0 0 240 180">
+        <rect width="240" height="180" fill="#0f766e"/>
+        <rect x="18" y="18" width="204" height="144" rx="14" fill="#f0fdfa"/>
+        <circle cx="120" cy="76" r="28" fill="#ccfbf1" stroke="#0f766e" stroke-width="3"/>
+        <path d="M108 76h24M120 64v24" stroke="#0f766e" stroke-width="3" stroke-linecap="round"/>
+        <text x="120" y="128" text-anchor="middle" fill="#0f172a" font-family="Arial, sans-serif" font-size="13" font-weight="bold">${safeText}</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
+    // Inicialización de eventos
+    document.addEventListener('DOMContentLoaded', () => {
+      updateQuotaUI();
+      renderTrueques();
+      renderEmprendimientos();
+      updateSimulator();
+
+      document.getElementById('brandHomeBtn').addEventListener('click', () => switchTab('trueques'));
+
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+      });
+
+      document.getElementById('searchTruequeInput').addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderTrueques();
+      });
+
+      document.querySelectorAll('.level-filter').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedLevel = btn.getAttribute('data-level');
+          document.querySelectorAll('.level-filter').forEach((b) => {
+            const active = b.getAttribute('data-level') === state.selectedLevel;
+            b.classList.toggle('ring-2', active);
+            b.classList.toggle('ring-slate-900', active);
+          });
+          renderTrueques();
+        });
+      });
+
+      document.querySelectorAll('.cat-filter').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedCategory = btn.getAttribute('data-category');
+          document.querySelectorAll('.cat-filter').forEach((b) => {
+            const active = b.getAttribute('data-category') === state.selectedCategory;
+            b.className = active
+              ? 'cat-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-teal-600 text-white'
+              : 'cat-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
+          });
+          renderTrueques();
+        });
+      });
+
+      // Modal detalle
+      document.getElementById('closeDetailModalBtn').addEventListener('click', () => {
+        document.getElementById('detailModal').classList.add('hidden');
+      });
+      document.getElementById('confirmTradeBtn').addEventListener('click', () => {
+        const offerVal = (document.getElementById('offerInput')?.value || '').trim();
+        document.getElementById('detailModal').classList.add('hidden');
+        showToast(
+          offerVal
+            ? `Propuesta enviada para "${state.selectedItem?.title}" ofreciendo: ${offerVal}`
+            : `Propuesta de trueque enviada para "${state.selectedItem?.title}"`
+        );
+      });
+
+      // Foto en formulario de publicar
+      document.getElementById('pubPhotoInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          setPhotoPreview(String(reader.result || ''), file.name);
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('pubSamplePhotoBtn').addEventListener('click', () => {
+        const titleVal = document.getElementById('pubTitle').value.trim();
+        setPhotoPreview(createSamplePhotoDataUrl(titleVal), 'Muestra de foto nítida');
+      });
+
+      // Modal publicar (Trueque $0 hasta 3 vs Emprendimiento $3,00/mes)
+      const pubModal = document.getElementById('publishModal');
+      const pubFeedback = document.getElementById('publishFeedback');
+      const tabPubTrade = document.getElementById('tabPubTrade');
+      const tabPubBiz = document.getElementById('tabPubBiz');
+      const pubTradeForm = document.getElementById('publishForm');
+      const pubBizForm = document.getElementById('publishBizForm');
+
+      function switchPublishMode(mode) {
+        const isTrade = mode === 'trueque';
+        pubTradeForm.classList.toggle('hidden', !isTrade);
+        pubBizForm.classList.toggle('hidden', isTrade);
+        tabPubTrade.className = isTrade
+          ? 'py-2 rounded-xl bg-teal-600 text-white'
+          : 'py-2 rounded-xl text-slate-600';
+        tabPubBiz.className = !isTrade
+          ? 'py-2 rounded-xl bg-indigo-600 text-white'
+          : 'py-2 rounded-xl text-slate-600';
+      }
+
+      tabPubTrade.addEventListener('click', () => switchPublishMode('trueque'));
+      tabPubBiz.addEventListener('click', () => switchPublishMode('biz'));
+
+      document.getElementById('openPublishModalBtn').addEventListener('click', () => {
+        pubFeedback.classList.add('hidden');
+        switchPublishMode('trueque');
+        if (state.activeFreeTrades >= 3) {
+          pubFeedback.className = 'rounded-2xl p-3 text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200';
+          pubFeedback.textContent = 'Alcanzaste el tope gratuito de 3 publicaciones activas. Con el Pase Plus ($1,00) habilitas hasta 6 por 2 semanas.';
+          pubFeedback.classList.remove('hidden');
+        }
+        pubModal.classList.remove('hidden');
+      });
+
+      document.getElementById('openBizModalBtn').addEventListener('click', () => {
+        pubFeedback.classList.add('hidden');
+        switchPublishMode('biz');
+        pubModal.classList.remove('hidden');
+      });
+
+      document.getElementById('closePublishModalBtn').addEventListener('click', () => pubModal.classList.add('hidden'));
+      document.getElementById('cancelPublishBtn').addEventListener('click', () => pubModal.classList.add('hidden'));
+      document.getElementById('cancelBizBtn').addEventListener('click', () => pubModal.classList.add('hidden'));
+
+      pubBizForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const bizName = document.getElementById('bizNameInput').value.trim();
+        const category = document.getElementById('bizCatInput').value;
+        const priceRange = document.getElementById('bizPriceInput').value.trim();
+        const tagline = document.getElementById('bizTaglineInput').value.trim();
+        const schedule = document.getElementById('bizScheduleInput').value.trim();
+        const contact = document.getElementById('bizContactInput').value.trim();
+
+        const artMap = {
+          'Repostería Escolar': 'bakery',
+          'Accesorios Hechos a Mano': 'crafts',
+          'Apoyo Académico': 'tutoring',
+          'Diseño y Prototipos IA': 'art'
+        };
+
+        state.businesses.unshift({
+          id: Date.now(),
+          name: bizName,
+          category,
+          badge: 'Vitrina $3/mes',
+          visualNote: 'Fotos / Prototipo IA',
+          tagline,
+          priceRange,
+          schedule,
+          contact,
+          artType: artMap[category] || 'bakery'
+        });
+
+        pubBizForm.reset();
+        pubModal.classList.add('hidden');
+        switchTab('emprendimientos');
+        renderEmprendimientos();
+        showToast(`Ficha activada en Vitrina Emprendedora ($3,00/mes) para ${bizName}`);
+      });
+
+      document.getElementById('publishForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('pubTitle').value.trim();
+        const category = document.getElementById('pubCategory').value;
+        const level = document.getElementById('pubLevel').value;
+        const condition = document.getElementById('pubCondition').value;
+        const wants = document.getElementById('pubWants').value.trim();
+
+        const forbiddenWords = ['cuchillo', 'navaja', 'fuego', 'polvora', 'pólvora', 'comida', 'arepa', 'empanada', 'roto'];
+        const combined = `${title} ${wants}`.toLowerCase();
+        if (forbiddenWords.some((w) => combined.includes(w))) {
+          pubFeedback.className = 'rounded-2xl p-3 text-xs font-semibold bg-rose-50 text-rose-900 border border-rose-200';
+          pubFeedback.textContent = 'Revisión bloqueada: recuerda que no se permiten objetos rotos, comida perecedera ni artículos peligrosos.';
+          pubFeedback.classList.remove('hidden');
+          return;
+        }
+
+        const artMap = {
+          'Libros y Guías': 'books',
+          'Uniformes y Deportes': 'uniform',
+          'Arte y Música': 'art',
+          'Juegos y Cómics': 'game',
+          'Electrónica Menor': 'audio'
+        };
+
+        state.trades.unshift({
+          id: Date.now(),
+          title,
+          category,
+          level,
+          condition,
+          owner: 'Tú · Estudiante CMA',
+          wants,
+          zone: '10:00am - 10:20am · Patio cubierto',
+          artType: artMap[category] || 'books',
+          photoUrl: state.uploadedPhotoUrl || ''
+        });
+
+        if (state.activeFreeTrades < 3) {
+          state.activeFreeTrades += 1;
+          updateQuotaUI();
+        }
+
+        document.getElementById('publishForm').reset();
+        setPhotoPreview('', '');
+        pubModal.classList.add('hidden');
+        switchTab('trueques');
+        renderTrueques();
+        showToast('¡Artículo enviado y aprobado en el muro de trueques!');
+      });
+
+      // Simulador de equilibrio
+      document.getElementById('simVitrinasRange').addEventListener('input', updateSimulator);
+      document.getElementById('simPasesRange').addEventListener('input', updateSimulator);
+    });
+  </script>
+</body>
+</html>
